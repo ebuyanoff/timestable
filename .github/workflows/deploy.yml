@@ -1,11 +1,11 @@
-name: Build and Deploy to S3
+name: Publish TimesTable to REG.RU
 
 permissions:
   contents: read
 
 concurrency:
   group: deploy-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
@@ -13,30 +13,24 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-and-deploy:
+  publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
+    timeout-minutes: 25
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Validate project
-        run: npm run validate
-
-      - name: Deploy to S3
-        run: aws s3 sync dist "s3://${AWS_S3_BUCKET}" --delete --endpoint-url "${AWS_S3_ENDPOINT}"
+          cache: npm
+      - run: npm ci
+      - run: npm run validate
+      - name: Check both names, TLS and redirects on the REG.RU origin
+        run: python3 scripts/check-reg.py
+      - name: Verify and update public files using FTPS
         env:
-          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: ru-central1
-          AWS_S3_ENDPOINT: https://storage.yandexcloud.net
+          REG_FTP_USER: ${{ secrets.REG_FTP_USER }}
+          REG_FTP_PASSWORD: ${{ secrets.REG_FTP_PASSWORD }}
+        run: python3 scripts/deploy-reg.py
