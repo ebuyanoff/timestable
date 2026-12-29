@@ -1,7 +1,7 @@
 ErrorDocument 404 /404.html
 DirectoryIndex index.html
 RewriteEngine On
-RewriteCond %{SERVER_PORT} ^80$ [OR]
+RewriteCond %{HTTP:X-Forwarded-Proto} ^http$ [NC,OR]
 RewriteCond %{HTTP_HOST} ^www\.timestable\.ru\.?(:[0-9]+)?$ [NC]
 RewriteCond %{THE_REQUEST} "\s+(/[^?\s]*)"
 RewriteRule !^\.well-known/(acme-challenge|pki-validation)/ https://timestable.ru%1 [R=301,L,NE]
